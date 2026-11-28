@@ -10,6 +10,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import curso.modelo.Curso;
+import curso.output.CursoRepositoryPort;
 
 class CrearCursoUseCaseTest {
     private final LocalDate fechaInicio = LocalDate.now().plusDays(30);
