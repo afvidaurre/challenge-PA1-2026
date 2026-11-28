@@ -47,6 +47,12 @@ class CrearCursoUseCaseTest {
         }
 
         @Override
+        public java.util.Optional<Curso> buscarPorId(java.util.UUID id) {
+            return guardados.stream()
+                    .filter(curso -> curso.getId().equals(id))
+                    .findFirst();
+        }
+        @Override
         public Curso guardar(Curso curso) {
             guardados.add(curso);
             return curso;
