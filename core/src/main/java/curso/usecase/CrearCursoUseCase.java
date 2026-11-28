@@ -3,6 +3,7 @@ package curso.usecase;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+import curso.exception.CodigoCursoDuplicadoException;
 import curso.modelo.Curso;
 import curso.output.CursoRepositoryPort;
 
@@ -23,7 +24,7 @@ public class CrearCursoUseCase {
         Curso curso = Curso.crear(codigo, titulo, cupoMaximo, fechaInicio, arancel);
 
         if (cursoRepository.existePorCodigo(curso.getCodigo())) {
-            throw new IllegalArgumentException("Ya existe un curso con ese código");
+            throw new CodigoCursoDuplicadoException(curso.getCodigo());
         }
 
         return cursoRepository.guardar(curso);
