@@ -63,6 +63,17 @@ public class Curso {
                 arancel);
     }
 
+    public Curso publicar() {
+        return new Curso(
+                this.id,
+                this.codigo,
+                this.titulo,
+                this.cupoMaximo,
+                this.fechaInicio,
+                EstadoCurso.PUBLICADO,
+                this.arancel);
+    }
+
     public UUID getId() {
         return id;
     }

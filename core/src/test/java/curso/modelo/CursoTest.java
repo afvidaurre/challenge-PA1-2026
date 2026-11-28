@@ -52,4 +52,14 @@ class CursoTest {
         Curso gratuito = Curso.crear("ENG-203", "Curso gratuito", 20, fechaInicio, BigDecimal.ZERO);
         assertEquals(BigDecimal.ZERO, gratuito.getArancel());
     }
+    @Test
+    void publicarCursoEnBorradorDevuelveUnaVersionPublicada() {
+        Curso curso = Curso.crear("ENG-204", "Programacion avanzada", 25, fechaInicio, new BigDecimal("300000.00"));
+
+        Curso publicado = curso.publicar();
+
+        assertEquals(EstadoCurso.PUBLICADO, publicado.getEstado());
+        assertEquals(curso.getId(), publicado.getId());
+        assertEquals(EstadoCurso.BORRADOR, curso.getEstado());
+    }
 }
