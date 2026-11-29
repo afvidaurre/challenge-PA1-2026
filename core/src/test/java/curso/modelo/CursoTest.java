@@ -62,4 +62,18 @@ class CursoTest {
         assertEquals(curso.getId(), publicado.getId());
         assertEquals(EstadoCurso.BORRADOR, curso.getEstado());
     }
+
+    @Test
+    void noPermitePublicarUnCursoQueYaEstaPublicado() {
+        Curso borrador = Curso.crear(
+                "ENG-205",
+                "Bases de datos",
+                20,
+                fechaInicio,
+                new BigDecimal("200000.00"));
+
+        Curso publicado = borrador.publicar();
+
+        assertThrows(IllegalStateException.class, publicado::publicar);
+    }
 }
