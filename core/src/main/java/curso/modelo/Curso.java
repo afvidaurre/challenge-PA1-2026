@@ -53,6 +53,8 @@ public class Curso {
             throw new IllegalArgumentException("El arancel no puede ser negativo");
         }
 
+
+
         return new Curso(
                 UUID.randomUUID(),
                 codigo,
@@ -64,6 +66,11 @@ public class Curso {
     }
 
     public Curso publicar() {
+
+        if (estado != EstadoCurso.BORRADOR) {
+            throw new IllegalStateException("Solo se pueden publicar cursos en borrador");
+        }
+
         return new Curso(
                 this.id,
                 this.codigo,
