@@ -39,8 +39,28 @@ public final class Cotizacion {
     }
 
     public void validarVigencia(Instant ahora) {
-        if (ahora == null || !ahora.isBefore(vigenteHasta)) {
+        if (ahora == null || vigenteHasta == null || !ahora.isBefore(vigenteHasta)) {
             throw new CotizacionInvalidaException("La cotización está vencida");
         }
+    }
+
+    public Moneda getMonedaOrigen() {
+        return monedaOrigen;
+    }
+
+    public Moneda getMonedaDestino() {
+        return monedaDestino;
+    }
+
+    public BigDecimal getTasa() {
+        return tasa;
+    }
+
+    public Instant getObtenidaEn() {
+        return obtenidaEn;
+    }
+
+    public Instant getVigenteHasta() {
+        return vigenteHasta;
     }
 }
