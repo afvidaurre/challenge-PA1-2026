@@ -2,7 +2,6 @@ package inscripcion.usecase;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Set;
 import java.util.UUID;
@@ -11,7 +10,6 @@ import curso.exception.CursoNoEncontradoException;
 import curso.modelo.Curso;
 import curso.output.CursoRepositoryPort;
 import divisa.exception.CotizacionInvalidaException;
-import divisa.modelo.Cotizacion;
 import divisa.modelo.Moneda;
 import divisa.output.ExchangeRateServicePort;
 import inscripcion.exception.CupoCursoCompletoException;
@@ -69,17 +67,15 @@ public class InscribirEstudianteMonedaExtranjeraUseCase {
             return arancelEnPesos.setScale(ESCALA_MONETARIA, RoundingMode.HALF_UP);
         }
 
-        Cotizacion cotizacion = cotizaciones.obtenerCotizacion(monedaPago, Moneda.ARS);
-        cotizacion.validarVigencia(Instant.now());
-
-        if (cotizacion.getMonedaOrigen() != monedaPago
-                || cotizacion.getMonedaDestino() != Moneda.ARS) {
-            throw new CotizacionInvalidaException(
-                    "La cotización no coincide con las monedas solicitadas");
+        BigDecimal tasa = cotizaciones.obtenerTasaCambio(
+                monedaPago.name(),
+                Moneda.ARS.name());
+        if (tasa == null || tasa.signum() <= 0) {
+            throw new CotizacionInvalidaException("La tasa de cambio debe ser positiva");
         }
 
         return arancelEnPesos.divide(
-                cotizacion.getTasa(),
+                tasa,
                 ESCALA_MONETARIA,
                 RoundingMode.HALF_UP);
     }

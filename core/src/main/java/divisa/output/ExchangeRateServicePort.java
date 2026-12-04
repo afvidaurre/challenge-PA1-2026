@@ -1,8 +1,7 @@
 package divisa.output;
 
-import divisa.modelo.Cotizacion;
-import divisa.modelo.Moneda;
+import java.math.BigDecimal;
 
 public interface ExchangeRateServicePort {
-    Cotizacion obtenerCotizacion(Moneda origen, Moneda destino);
+    BigDecimal obtenerTasaCambio(String monedaOrigen, String monedaDestino);
 }
