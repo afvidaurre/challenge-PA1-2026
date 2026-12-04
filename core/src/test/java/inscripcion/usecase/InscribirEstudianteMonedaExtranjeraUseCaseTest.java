@@ -125,6 +125,11 @@ class InscribirEstudianteMonedaExtranjeraUseCaseTest {
         }
 
         @Override
+        public Optional<Inscripcion> buscarPorId(UUID id) {
+            return Optional.empty();
+        }
+
+        @Override
         public long contarPorCursoYEstados(UUID cursoId, Set<EstadoInscripcion> estados) {
             estadosContados = Set.copyOf(estados);
             return estados.stream()
@@ -156,4 +161,5 @@ class InscribirEstudianteMonedaExtranjeraUseCaseTest {
         }
     }
 }
+
 
