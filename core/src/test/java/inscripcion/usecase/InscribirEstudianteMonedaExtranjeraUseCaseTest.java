@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.util.EnumMap;
 import java.util.Map;
@@ -19,7 +18,6 @@ import org.junit.jupiter.api.Test;
 import curso.modelo.Curso;
 import curso.modelo.EstadoCurso;
 import curso.output.CursoRepositoryPort;
-import divisa.modelo.Cotizacion;
 import divisa.modelo.Moneda;
 import divisa.output.ExchangeRateServicePort;
 import inscripcion.exception.CupoCursoCompletoException;
@@ -36,7 +34,7 @@ class InscribirEstudianteMonedaExtranjeraUseCaseTest {
         inscripciones.setOcupadas(EstadoInscripcion.PENDIENTE_PAGO, 2);
         inscripciones.setOcupadas(EstadoInscripcion.CONFIRMADA, 3);
         inscripciones.setOcupadas(EstadoInscripcion.CANCELADA, 50);
-        ServicioCotizacionFake cotizaciones = new ServicioCotizacionFake(cotizacionUsdArs("1000.00"));
+        ServicioCotizacionFake cotizaciones = new ServicioCotizacionFake(new BigDecimal("1000.00"));
 
         InscribirEstudianteMonedaExtranjeraUseCase useCase =
                 new InscribirEstudianteMonedaExtranjeraUseCase(cursos, inscripciones, cotizaciones);
@@ -52,8 +50,8 @@ class InscribirEstudianteMonedaExtranjeraUseCaseTest {
         assertEquals(Moneda.USD, resultado.getInscripcion().getMonedaPago());
         assertEquals(new BigDecimal("250.00"), resultado.getMontoRequeridoEnDivisa());
         assertSame(resultado.getInscripcion(), inscripciones.guardada);
-        assertEquals(Moneda.USD, cotizaciones.origenConsultado);
-        assertEquals(Moneda.ARS, cotizaciones.destinoConsultado);
+        assertEquals("USD", cotizaciones.origenConsultado);
+        assertEquals("ARS", cotizaciones.destinoConsultado);
         assertEquals(Set.of(
                 EstadoInscripcion.PENDIENTE_PAGO,
                 EstadoInscripcion.CONFIRMADA), inscripciones.estadosContados);
@@ -67,7 +65,7 @@ class InscribirEstudianteMonedaExtranjeraUseCaseTest {
         inscripciones.setOcupadas(EstadoInscripcion.PENDIENTE_PAGO, 4);
         inscripciones.setOcupadas(EstadoInscripcion.CONFIRMADA, 6);
         inscripciones.setOcupadas(EstadoInscripcion.CANCELADA, 20);
-        ServicioCotizacionFake cotizaciones = new ServicioCotizacionFake(cotizacionUsdArs("1000.00"));
+        ServicioCotizacionFake cotizaciones = new ServicioCotizacionFake(new BigDecimal("1000.00"));
 
         InscribirEstudianteMonedaExtranjeraUseCase useCase =
                 new InscribirEstudianteMonedaExtranjeraUseCase(cursos, inscripciones, cotizaciones);
@@ -91,16 +89,6 @@ class InscribirEstudianteMonedaExtranjeraUseCaseTest {
                 LocalDate.now().plusDays(30),
                 new BigDecimal("250000.00"))
                 .publicar();
-    }
-
-    private Cotizacion cotizacionUsdArs(String tasa) {
-        Instant ahora = Instant.now();
-        return Cotizacion.crear(
-                Moneda.USD,
-                Moneda.ARS,
-                new BigDecimal(tasa),
-                ahora.minusSeconds(60),
-                ahora.plusSeconds(3600));
     }
 
     private static final class RepositorioCursosFake implements CursoRepositoryPort {
@@ -152,19 +140,20 @@ class InscribirEstudianteMonedaExtranjeraUseCaseTest {
     }
 
     private static final class ServicioCotizacionFake implements ExchangeRateServicePort {
-        private final Cotizacion cotizacion;
-        private Moneda origenConsultado;
-        private Moneda destinoConsultado;
+        private final BigDecimal tasa;
+        private String origenConsultado;
+        private String destinoConsultado;
 
-        private ServicioCotizacionFake(Cotizacion cotizacion) {
-            this.cotizacion = cotizacion;
+        private ServicioCotizacionFake(BigDecimal tasa) {
+            this.tasa = tasa;
         }
 
         @Override
-        public Cotizacion obtenerCotizacion(Moneda origen, Moneda destino) {
+        public BigDecimal obtenerTasaCambio(String origen, String destino) {
             origenConsultado = origen;
             destinoConsultado = destino;
-            return cotizacion;
+            return tasa;
         }
     }
 }
+
