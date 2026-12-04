@@ -1,11 +1,13 @@
 package inscripcion.modelo;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
 import curso.modelo.Curso;
 import curso.modelo.EstadoCurso;
+import divisa.exception.CotizacionInvalidaException;
 import divisa.modelo.Moneda;
 
 public final class Inscripcion {
@@ -55,6 +57,35 @@ public final class Inscripcion {
                 fechaInscripcion,
                 EstadoInscripcion.PENDIENTE_PAGO,
                 BigDecimal.ZERO,
+                monedaPago);
+    }
+
+    public Inscripcion confirmarPagoEnDivisa(BigDecimal montoPagadoEnDivisa, BigDecimal tasaCambio) {
+        if (estado != EstadoInscripcion.PENDIENTE_PAGO) {
+            throw new IllegalStateException("Solo se puede confirmar el pago de una inscripción pendiente");
+        }
+        if (montoPagadoEnDivisa == null || montoPagadoEnDivisa.signum() <= 0) {
+            throw new IllegalArgumentException("El monto pagado debe ser positivo");
+        }
+        if (tasaCambio == null || tasaCambio.signum() <= 0) {
+            throw new CotizacionInvalidaException("La tasa de cambio debe ser positiva");
+        }
+
+        BigDecimal montoAbonadoEnMonedaBase = montoPagadoEnDivisa
+                .multiply(tasaCambio)
+                .setScale(2, RoundingMode.HALF_UP);
+        if (montoAbonadoEnMonedaBase.compareTo(curso.getArancel()) < 0) {
+            throw new IllegalArgumentException("El pago convertido no cubre el arancel");
+        }
+
+        return new Inscripcion(
+                id,
+                curso,
+                estudianteEmail,
+                estudianteNombre,
+                fechaInscripcion,
+                EstadoInscripcion.CONFIRMADA,
+                montoAbonadoEnMonedaBase,
                 monedaPago);
     }
 
