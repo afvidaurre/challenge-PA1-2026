@@ -65,6 +65,46 @@ public class Curso {
                 arancel);
     }
 
+    public static Curso reconstruir(
+            UUID id,
+            String codigo,
+            String titulo,
+            Integer cupoMaximo,
+            LocalDate fechaInicio,
+            EstadoCurso estado,
+            BigDecimal arancel) {
+
+        if (id == null) {
+            throw new IllegalArgumentException("El id del curso es obligatorio");
+        }
+        if (codigo == null || !codigo.matches("[A-Z]{3}-\\d{3}")) {
+            throw new IllegalArgumentException("El código debe tener formato ABC-123");
+        }
+        if (titulo == null || titulo.trim().length() < 5) {
+            throw new IllegalArgumentException("El título debe tener al menos 5 caracteres");
+        }
+        if (cupoMaximo == null || cupoMaximo <= 0) {
+            throw new IllegalArgumentException("El cupo máximo debe ser mayor que cero");
+        }
+        if (fechaInicio == null) {
+            throw new IllegalArgumentException("La fecha de inicio es obligatoria");
+        }
+        if (estado == null) {
+            throw new IllegalArgumentException("El estado del curso es obligatorio");
+        }
+        if (arancel == null || arancel.signum() < 0) {
+            throw new IllegalArgumentException("El arancel no puede ser negativo");
+        }
+
+        return new Curso(
+                id,
+                codigo,
+                titulo.trim(),
+                cupoMaximo,
+                fechaInicio,
+                estado,
+                arancel);
+    }
     public Curso publicar() {
 
         if (estado != EstadoCurso.BORRADOR) {
@@ -109,3 +149,5 @@ public class Curso {
         return arancel;
     }
 }
+
+

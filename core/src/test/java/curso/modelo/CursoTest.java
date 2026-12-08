@@ -76,4 +76,26 @@ class CursoTest {
 
         assertThrows(IllegalStateException.class, publicado::publicar);
     }
+
+    @Test
+    void reconstruirCursoConservaIdentidadEstadoYDatos() {
+        UUID id = UUID.randomUUID();
+
+        Curso curso = Curso.reconstruir(
+                id,
+                "ENG-206",
+                "Programacion avanzada",
+                25,
+                fechaInicio,
+                EstadoCurso.PUBLICADO,
+                new BigDecimal("300000.00"));
+
+        assertEquals(id, curso.getId());
+        assertEquals("ENG-206", curso.getCodigo());
+        assertEquals("Programacion avanzada", curso.getTitulo());
+        assertEquals(25, curso.getCupoMaximo());
+        assertEquals(fechaInicio, curso.getFechaInicio());
+        assertEquals(EstadoCurso.PUBLICADO, curso.getEstado());
+        assertEquals(new BigDecimal("300000.00"), curso.getArancel());
+    }
 }
