@@ -1,0 +1,69 @@
+package ar.edu.undec.adapter.rest.curso;
+
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+import curso.modelo.Curso;
+import curso.usecase.CrearCursoUseCase;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+@WebMvcTest(CursoController.class)
+class CursoControllerTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private CrearCursoUseCase crearCursoUseCase;
+
+    @Test
+    void crearCursoValidoDevuelve201() throws Exception {
+        LocalDate fechaInicio = LocalDate.of(2027, 5, 15);
+        BigDecimal arancel = new BigDecimal("150000.00");
+        Curso cursoCreado = Curso.crear(
+                "ENG-207",
+                "Programacion avanzada",
+                30,
+                fechaInicio,
+                arancel);
+
+        when(crearCursoUseCase.ejecutar(
+                eq("ENG-207"),
+                eq("Programacion avanzada"),
+                eq(30),
+                eq(fechaInicio),
+                eq(arancel)))
+                .thenReturn(cursoCreado);
+
+        mockMvc.perform(post("/api/cursos")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "codigo": "ENG-207",
+                                  "titulo": "Programacion avanzada",
+                                  "cupoMaximo": 30,
+                                  "fechaInicio": "2027-05-15",
+                                  "arancel": 150000.00
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        verify(crearCursoUseCase).ejecutar(
+                "ENG-207",
+                "Programacion avanzada",
+                30,
+                fechaInicio,
+                arancel);
+    }
+}
