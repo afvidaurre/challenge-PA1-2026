@@ -11,6 +11,7 @@ import java.time.LocalDate;
 
 import curso.modelo.Curso;
 import curso.usecase.CrearCursoUseCase;
+import curso.usecase.PublicarCursoUseCase;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -26,6 +27,9 @@ class CursoControllerTest {
 
     @MockitoBean
     private CrearCursoUseCase crearCursoUseCase;
+
+    @MockitoBean
+    private PublicarCursoUseCase publicarCursoUseCase;
 
     @Test
     void crearCursoValidoDevuelve201() throws Exception {
