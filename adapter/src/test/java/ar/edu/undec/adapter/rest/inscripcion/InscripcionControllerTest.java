@@ -14,6 +14,7 @@ import java.util.UUID;
 import curso.modelo.Curso;
 import divisa.modelo.Moneda;
 import inscripcion.modelo.Inscripcion;
+import inscripcion.usecase.ConfirmarPagoEnDivisaUseCase;
 import inscripcion.usecase.InscribirEstudianteMonedaExtranjeraUseCase;
 import inscripcion.usecase.ResultadoInscripcionEnDivisa;
 import org.junit.jupiter.api.Test;
@@ -31,6 +32,9 @@ class InscripcionControllerTest {
 
     @MockitoBean
     private InscribirEstudianteMonedaExtranjeraUseCase inscribirUseCase;
+
+    @MockitoBean
+    private ConfirmarPagoEnDivisaUseCase confirmarPagoUseCase;
 
     @Test
     void inscribirEnDivisaDevuelve201() throws Exception {
