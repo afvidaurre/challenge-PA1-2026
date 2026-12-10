@@ -11,6 +11,7 @@ import java.util.UUID;
 
 import curso.modelo.Curso;
 import curso.usecase.CrearCursoUseCase;
+import curso.usecase.ConsultarCotizacionCursoUseCase;
 import curso.usecase.PublicarCursoUseCase;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,6 +30,9 @@ class PublicarCursoControllerTest {
 
     @MockitoBean
     private PublicarCursoUseCase publicarCursoUseCase;
+
+    @MockitoBean
+    private ConsultarCotizacionCursoUseCase consultarCotizacionCursoUseCase;
 
     @Test
     void publicarCursoDevuelve200() throws Exception {
@@ -51,4 +55,3 @@ class PublicarCursoControllerTest {
         verify(publicarCursoUseCase).ejecutar(cursoId);
     }
 }
-
