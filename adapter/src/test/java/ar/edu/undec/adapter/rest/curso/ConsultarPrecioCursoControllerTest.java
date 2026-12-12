@@ -13,6 +13,7 @@ import java.util.UUID;
 import curso.usecase.ConsultarCotizacionCursoUseCase;
 import curso.usecase.CrearCursoUseCase;
 import curso.usecase.PublicarCursoUseCase;
+import ar.edu.undec.adapter.exchange.ServicioCotizacionNoDisponibleException;
 import divisa.modelo.Moneda;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -52,4 +53,19 @@ class ConsultarPrecioCursoControllerTest {
 
         verify(consultarCotizacionCursoUseCase).ejecutar(cursoId, Moneda.USD);
     }
+
+    @Test
+    void servicioDeCotizacionNoDisponibleDevuelve503() throws Exception {
+        UUID cursoId = UUID.randomUUID();
+
+        when(consultarCotizacionCursoUseCase.ejecutar(cursoId, Moneda.USD))
+                .thenThrow(new ServicioCotizacionNoDisponibleException(
+                        "Servicio externo no disponible",
+                        new RuntimeException()));
+
+        mockMvc.perform(get("/api/cursos/{cursoId}/precio", cursoId)
+                        .param("moneda", "USD"))
+                .andExpect(status().isServiceUnavailable());
+    }
 }
+
