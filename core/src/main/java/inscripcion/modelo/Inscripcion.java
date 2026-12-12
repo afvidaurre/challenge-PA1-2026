@@ -60,6 +60,25 @@ public final class Inscripcion {
                 monedaPago);
     }
 
+    public static Inscripcion reconstruir(
+            UUID id,
+            Curso curso,
+            String estudianteEmail,
+            String estudianteNombre,
+            LocalDateTime fechaInscripcion,
+            EstadoInscripcion estado,
+            BigDecimal montoAbonado,
+            Moneda monedaPago) {
+        return new Inscripcion(
+                id,
+                curso,
+                estudianteEmail,
+                estudianteNombre,
+                fechaInscripcion,
+                estado,
+                montoAbonado,
+                monedaPago);
+    }
     public Inscripcion confirmarPagoEnDivisa(BigDecimal montoPagadoEnDivisa, BigDecimal tasaCambio) {
         if (estado != EstadoInscripcion.PENDIENTE_PAGO) {
             throw new IllegalStateException("Solo se puede confirmar el pago de una inscripción pendiente");

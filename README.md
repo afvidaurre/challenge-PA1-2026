@@ -113,3 +113,53 @@ En el módulo `adapter`, se implementará el adaptador `ExchangeRateApiAdapter`:
 - Pruebas unitarias de casos de uso con JUnit 5 mockeando `ExchangeRateServicePort` (simulando tasas de cambio normales, excepciones de timeout y caídas del servicio externo).
 - Pruebas unitarias en el dominio verificando redondeo y cálculos monetarios seguros (`BigDecimal.setScale(2, RoundingMode.HALF_UP)`).
 - Pruebas en el adaptador HTTP utilizando `@RestClientTest` o `WireMock` para verificar la serialización/deserialización del JSON de la API externa.
+
+---
+
+# 8. Ejecución local con WireMock
+
+## Requisitos
+
+- Java 21.
+- IntelliJ IDEA (opcional, recomendado para ejecutar la aplicación).
+- Maven Wrapper, incluido en `adapter/mvnw.cmd`.
+- WireMock Standalone 3.13.2 para simular el servicio externo.
+
+La simulación local responde a las consultas USD→ARS y EUR→ARS con tasas fijas de demostración. Esas tasas no son cotizaciones reales. Los stubs están versionados en `wiremock/mappings`.
+
+## Iniciar WireMock
+
+Descargá [WireMock Standalone 3.13.2](https://repo.maven.apache.org/maven2/org/wiremock/wiremock-standalone/3.13.2/wiremock-standalone-3.13.2.jar) y, desde la raíz del repositorio, ejecutalo en una terminal:
+
+```powershell
+java -jar C:\ruta\a\wiremock-standalone-3.13.2.jar --port 9090 --root-dir .\wiremock
+```
+
+Dejá esa terminal abierta. WireMock cargará los archivos `wiremock/mappings/*.json`.
+
+## Ejecutar la aplicación
+
+En IntelliJ IDEA:
+
+1. Abrí **Run → Edit Configurations…**.
+2. Seleccioná o creá una configuración **Application** para `ar.edu.undec.adapter.AdapterApplication`.
+3. Configurá el JRE con Java 21.
+4. Ejecutá la aplicación. Por defecto se conecta a WireMock en `http://localhost:9090`.
+
+La variable `COTIZACIONES_API_BASE_URL` permite sobrescribir esa dirección. En IntelliJ se define en **Environment variables**; para usar el proveedor local, dejala sin configurar o asignale `http://localhost:9090`.
+
+## Ejecutar desde consola en Windows
+
+Desde la raíz del repositorio, en una segunda terminal:
+
+```powershell
+.\adapter\mvnw.cmd -f pom.xml -pl adapter -am spring-boot:run
+```
+
+Para ejecutar las pruebas de todos los módulos:
+
+```powershell
+.\adapter\mvnw.cmd -f pom.xml -pl adapter -am test
+```
+
+La simulación de WireMock debe estar iniciada antes de probar manualmente los endpoints que consultan cotizaciones.

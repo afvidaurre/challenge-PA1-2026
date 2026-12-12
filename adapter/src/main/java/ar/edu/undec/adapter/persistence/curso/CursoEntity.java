@@ -56,6 +56,10 @@ public class CursoEntity {
         return entidad;
     }
 
+    public UUID getId() {
+        return id;
+    }
+
     Curso aDominio() {
         return Curso.reconstruir(
                 id,
@@ -67,4 +71,3 @@ public class CursoEntity {
                 arancel);
     }
 }
-
