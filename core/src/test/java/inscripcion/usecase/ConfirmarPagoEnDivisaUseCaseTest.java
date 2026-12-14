@@ -76,6 +76,38 @@ class ConfirmarPagoEnDivisaUseCaseTest {
         assertEquals(EstadoInscripcion.PENDIENTE_PAGO, inscripcion.getEstado());
         assertNull(inscripciones.guardada);
     }
+
+    @Test
+    void propagaFalloDelServicioDeCotizacionesSinGuardarPago() {
+        Curso curso = crearCursoPublicado();
+        Inscripcion inscripcion = Inscripcion.crear(
+                curso,
+                "estudiante@example.com",
+                "Estudiante Ejemplo",
+                LocalDateTime.now(),
+                Moneda.USD);
+
+        RepositorioInscripcionesFake inscripciones =
+                new RepositorioInscripcionesFake(inscripcion);
+        RuntimeException timeout = new RuntimeException("timeout simulado");
+        ExchangeRateServicePort cotizaciones = (origen, destino) -> {
+            throw timeout;
+        };
+
+        ConfirmarPagoEnDivisaUseCase useCase =
+                new ConfirmarPagoEnDivisaUseCase(inscripciones, cotizaciones);
+
+        RuntimeException excepcion = assertThrows(
+                RuntimeException.class,
+                () -> useCase.ejecutar(
+                        inscripcion.getId(),
+                        new BigDecimal("250.00")));
+
+        assertSame(timeout, excepcion);
+        assertNull(inscripciones.guardada);
+        assertEquals(EstadoInscripcion.PENDIENTE_PAGO, inscripcion.getEstado());
+    }
+
     private Curso crearCursoPublicado() {
         return Curso.crear(
                 "ENG-403",

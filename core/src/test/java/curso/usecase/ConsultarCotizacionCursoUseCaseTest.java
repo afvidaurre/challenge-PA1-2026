@@ -13,6 +13,8 @@ import curso.modelo.Curso;
 import curso.output.CursoRepositoryPort;
 import divisa.modelo.Moneda;
 import divisa.output.ExchangeRateServicePort;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ConsultarCotizacionCursoUseCaseTest {
     @Test
@@ -30,6 +32,26 @@ class ConsultarCotizacionCursoUseCaseTest {
         assertEquals(new BigDecimal("250.00"), precio);
         assertEquals("USD", cotizaciones.origenConsultado);
         assertEquals("ARS", cotizaciones.destinoConsultado);
+    }
+
+    @Test
+    void propagaFalloDelServicioDeCotizaciones() {
+        Curso curso = crearCursoPublicado();
+        RepositorioCursosFake cursos = new RepositorioCursosFake(curso);
+
+        RuntimeException timeout = new RuntimeException("timeout simulado");
+        ExchangeRateServicePort cotizaciones = (origen, destino) -> {
+            throw timeout;
+        };
+
+        ConsultarCotizacionCursoUseCase useCase =
+                new ConsultarCotizacionCursoUseCase(cursos, cotizaciones);
+
+        RuntimeException excepcion = assertThrows(
+                RuntimeException.class,
+                () -> useCase.ejecutar(curso.getId(), Moneda.USD));
+
+        assertSame(timeout, excepcion);
     }
 
     private Curso crearCursoPublicado() {
