@@ -240,4 +240,24 @@ $respuestaInscripcion = Invoke-WebRequest -UseBasicParsing `
 $respuestaInscripcion.StatusCode
 ```
 
-El endpoint actualmente devuelve `201` sin cuerpo ni encabezado `Location`, por lo que no entrega el ID de la inscripción. Para probar manualmente `POST /api/inscripciones/{id}/pago-divisa` hace falta obtener un ID por otro medio; conviene agregar `Location` a la respuesta de inscripción como una mejora posterior.
+La respuesta debe ser `201` y contener un encabezado `Location` con el ID de la inscripción. Extraelo y usalo para confirmar el pago. En este ejemplo se paga el precio consultado en USD (`$precioUsd`):
+
+```powershell
+$inscripcionId = ([uri]$respuestaInscripcion.Headers["Location"]).Segments[-1].TrimEnd("/")
+$inscripcionId
+
+$cuerpoPago = @{
+    montoPagadoEnDivisa = $precioUsd
+} | ConvertTo-Json
+
+$respuestaPago = Invoke-WebRequest -UseBasicParsing `
+    -Method Post `
+    -Uri "http://localhost:8080/api/inscripciones/$inscripcionId/pago-divisa" `
+    -ContentType "application/json" `
+    -Body $cuerpoPago
+
+$respuestaPago.StatusCode
+```
+
+Se espera `200`. Si el pago convertido no cubre el arancel, el caso de uso lo rechaza.
+
