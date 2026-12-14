@@ -28,6 +28,7 @@ import java.io.IOException;
 
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withException;
 
+import divisa.exception.CotizacionInvalidaException;
 class ExchangeRateApiAdapterTest {
 
     @Test
@@ -125,14 +126,14 @@ class ExchangeRateApiAdapterTest {
                 .andExpect(method(HttpMethod.GET))
                 .andRespond(withSuccess(
                         """
-                                {"base":"USD","rates":{"ARS":1234.56}}
+                                {"base":"USD","rates":{"ARS":1234.56},"obtenidaEn":"2026-12-14T09:00:00Z","vigenteHasta":"2099-12-31T23:59:59Z"}
                                 """,
                         MediaType.APPLICATION_JSON));
         servidor.expect(requestTo("https://cotizaciones.test/latest?base=USD&symbols=ARS"))
                 .andExpect(method(HttpMethod.GET))
                 .andRespond(withSuccess(
                         """
-                                {"base":"USD","rates":{"ARS":1300.00}}
+                                {"base":"USD","rates":{"ARS":1300.00},"obtenidaEn":"2026-12-14T09:00:00Z","vigenteHasta":"2099-12-31T23:59:59Z"}
                                 """,
                         MediaType.APPLICATION_JSON));
 
@@ -171,6 +172,69 @@ class ExchangeRateApiAdapterTest {
         servidor.verify();
     }
 
+    @Test
+    void rechazaUnaCotizacionExternaVencida() {
+        Instant ahora = Instant.parse("2026-12-14T10:00:00Z");
+        Clock reloj = Clock.fixed(ahora, ZoneOffset.UTC);
+
+        RestClient.Builder restClientBuilder = RestClient.builder();
+        MockRestServiceServer servidor = MockRestServiceServer.bindTo(restClientBuilder).build();
+        servidor.expect(requestTo("https://cotizaciones.test/latest?base=USD&symbols=ARS"))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withSuccess(
+                        """
+                                {
+                                  "base": "USD",
+                                  "rates": { "ARS": 1000.00 },
+                                  "obtenidaEn": "2026-12-14T09:00:00Z",
+                                  "vigenteHasta": "2026-12-14T09:59:00Z"
+                                }
+                                """,
+                        MediaType.APPLICATION_JSON));
+
+        ExchangeRateApiAdapter adaptador =
+                new ExchangeRateApiAdapter(
+                        restClientBuilder.build(),
+                        "https://cotizaciones.test",
+                        reloj);
+
+        assertThatThrownBy(() -> adaptador.obtenerTasaCambio("USD", "ARS"))
+                .isInstanceOf(CotizacionInvalidaException.class);
+
+        servidor.verify();
+    }
+
+    @Test
+    void aceptaUnaCotizacionExternaVigente() {
+        Instant ahora = Instant.parse("2026-12-14T10:00:00Z");
+        Clock reloj = Clock.fixed(ahora, ZoneOffset.UTC);
+
+        RestClient.Builder restClientBuilder = RestClient.builder();
+        MockRestServiceServer servidor = MockRestServiceServer.bindTo(restClientBuilder).build();
+        servidor.expect(requestTo("https://cotizaciones.test/latest?base=USD&symbols=ARS"))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withSuccess(
+                        """
+                                {
+                                  "base": "USD",
+                                  "rates": { "ARS": 1000.00 },
+                                  "obtenidaEn": "2026-12-14T09:00:00Z",
+                                  "vigenteHasta": "2026-12-14T11:00:00Z"
+                                }
+                                """,
+                        MediaType.APPLICATION_JSON));
+
+        ExchangeRateApiAdapter adaptador =
+                new ExchangeRateApiAdapter(
+                        restClientBuilder.build(),
+                        "https://cotizaciones.test",
+                        reloj);
+
+        BigDecimal tasa = adaptador.obtenerTasaCambio("USD", "ARS");
+
+        assertThat(tasa).isEqualByComparingTo("1000.00");
+        servidor.verify();
+    }
 
     private static final class MutableClock extends Clock {
         private Instant instante;
@@ -201,5 +265,6 @@ class ExchangeRateApiAdapterTest {
         }
     }
 }
+
 
 
