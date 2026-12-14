@@ -4,6 +4,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
@@ -80,7 +81,10 @@ class InscripcionControllerTest {
                                   "monedaPago": "USD"
                                 }
                                 """))
-                .andExpect(status().isCreated());
+                .andExpect(status().isCreated())
+                .andExpect(header().string(
+                        "Location",
+                        org.hamcrest.Matchers.containsString(inscripcion.getId().toString())));
 
         verify(inscribirUseCase).ejecutar(
                 cursoId,
