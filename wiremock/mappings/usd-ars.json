@@ -12,7 +12,9 @@
     "headers": { "Content-Type": "application/json" },
     "jsonBody": {
       "base": "USD",
-      "rates": { "ARS": 1000.00 }
+      "rates": { "ARS": 1000.00 },
+      "obtenidaEn": "2026-12-14T09:00:00Z",
+      "vigenteHasta": "2099-12-31T23:59:59Z"
     }
   }
 }
