@@ -1,16 +1,18 @@
 package ar.edu.undec.adapter.rest.inscripcion;
 
+import java.net.URI;
 import java.util.UUID;
 
 import inscripcion.usecase.ConfirmarPagoEnDivisaUseCase;
 import inscripcion.usecase.InscribirEstudianteMonedaExtranjeraUseCase;
-import org.springframework.http.HttpStatus;
+import inscripcion.usecase.ResultadoInscripcionEnDivisa;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 @RestController
 @RequestMapping("/api")
@@ -31,13 +33,19 @@ public class InscripcionController {
             @PathVariable("cursoId") UUID cursoId,
             @RequestBody InscripcionDivisaRequest request) {
 
-        inscribirUseCase.ejecutar(
+        ResultadoInscripcionEnDivisa resultado = inscribirUseCase.ejecutar(
                 cursoId,
                 request.estudianteEmail(),
                 request.estudianteNombre(),
                 request.monedaPago());
 
-        return ResponseEntity.status(HttpStatus.CREATED).build();
+        UUID inscripcionId = resultado.getInscripcion().getId();
+        URI location = ServletUriComponentsBuilder.fromCurrentContextPath()
+                .path("/api/inscripciones/{id}")
+                .buildAndExpand(inscripcionId)
+                .toUri();
+
+        return ResponseEntity.created(location).build();
     }
 
     @PostMapping("/inscripciones/{id}/pago-divisa")
@@ -52,3 +60,5 @@ public class InscripcionController {
         return ResponseEntity.ok().build();
     }
 }
+
+
