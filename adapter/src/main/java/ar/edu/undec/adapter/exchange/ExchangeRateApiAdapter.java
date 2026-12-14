@@ -7,6 +7,9 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+import divisa.exception.CotizacionInvalidaException;
+import divisa.modelo.Cotizacion;
+import divisa.modelo.Moneda;
 import divisa.output.ExchangeRateServicePort;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -37,18 +40,22 @@ public class ExchangeRateApiAdapter implements ExchangeRateServicePort {
         CotizacionEnCache cotizacionEnCache = cache.get(par);
 
         if (cotizacionEnCache != null && ahora.isBefore(cotizacionEnCache.vigenteHasta())) {
-            return cotizacionEnCache.tasa();
+            cotizacionEnCache.cotizacion().validarVigencia(ahora);
+            return cotizacionEnCache.cotizacion().getTasa();
         }
         if (cotizacionEnCache != null) {
             cache.remove(par, cotizacionEnCache);
         }
 
-        BigDecimal tasa = consultarApi(monedaOrigen, monedaDestino);
-        cache.put(par, new CotizacionEnCache(tasa, clock.instant().plus(VIGENCIA_CACHE)));
-        return tasa;
+        Cotizacion cotizacion = consultarApi(monedaOrigen, monedaDestino);
+        cotizacion.validarVigencia(clock.instant());
+        cache.put(par, new CotizacionEnCache(
+                cotizacion,
+                min(cotizacion.getVigenteHasta(), clock.instant().plus(VIGENCIA_CACHE))));
+        return cotizacion.getTasa();
     }
 
-    private BigDecimal consultarApi(String monedaOrigen, String monedaDestino) {
+    private Cotizacion consultarApi(String monedaOrigen, String monedaDestino) {
         ExchangeRateResponse respuesta;
         try {
             respuesta = restClient.get()
@@ -71,16 +78,37 @@ public class ExchangeRateApiAdapter implements ExchangeRateServicePort {
                     "La API de cotizaciones no devolvió una tasa para " + monedaDestino);
         }
 
-        return tasa;
+        Instant obtenidaEn = respuesta.obtenidaEn() == null
+                ? clock.instant()
+                : respuesta.obtenidaEn();
+        Instant vigenteHasta = respuesta.vigenteHasta() == null
+                ? obtenidaEn.plus(VIGENCIA_CACHE)
+                : respuesta.vigenteHasta();
+
+        return Cotizacion.crear(
+                Moneda.valueOf(monedaOrigen),
+                Moneda.valueOf(monedaDestino),
+                tasa,
+                obtenidaEn,
+                vigenteHasta);
+    }
+
+    private Instant min(Instant primero, Instant segundo) {
+        return primero.isBefore(segundo) ? primero : segundo;
     }
 
     private record ParMonedas(String monedaOrigen, String monedaDestino) {
     }
 
-    private record CotizacionEnCache(BigDecimal tasa, Instant vigenteHasta) {
+    private record CotizacionEnCache(Cotizacion cotizacion, Instant vigenteHasta) {
     }
 
-    private record ExchangeRateResponse(String base, Map<String, BigDecimal> rates) {
+    private record ExchangeRateResponse(
+            String base,
+            Map<String, BigDecimal> rates,
+            Instant obtenidaEn,
+            Instant vigenteHasta) {
     }
 }
+
 
