@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+import curso.exception.CodigoCursoDuplicadoException;
 import curso.modelo.Curso;
 import curso.usecase.CrearCursoUseCase;
 import curso.usecase.ConsultarCotizacionCursoUseCase;
@@ -111,4 +112,29 @@ class CursoControllerTest {
                         "Location",
                         org.hamcrest.Matchers.containsString(cursoCreado.getId().toString())));
     }
+
+    @Test
+    void codigoDuplicadoDevuelve409() throws Exception {
+        when(crearCursoUseCase.ejecutar(
+                eq("ENG-210"),
+                eq("Programacion avanzada"),
+                eq(30),
+                eq(LocalDate.of(2027, 5, 15)),
+                eq(new BigDecimal("150000.00"))))
+                .thenThrow(new CodigoCursoDuplicadoException("ENG-210"));
+
+        mockMvc.perform(post("/api/cursos")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "codigo": "ENG-210",
+                                  "titulo": "Programacion avanzada",
+                                  "cupoMaximo": 30,
+                                  "fechaInicio": "2027-05-15",
+                                  "arancel": 150000.00
+                                }
+                                """))
+                .andExpect(status().isConflict());
+    }
 }
+
