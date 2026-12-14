@@ -163,3 +163,81 @@ Para ejecutar las pruebas de todos los módulos:
 ```
 
 La simulación de WireMock debe estar iniciada antes de probar manualmente los endpoints que consultan cotizaciones.
+
+---
+
+# 9. Flujo manual de prueba
+
+Antes de comenzar, iniciá WireMock y `AdapterApplication` como se indica en la sección anterior. Dejá ambos procesos funcionando y abrí una nueva PowerShell para los siguientes comandos. La base H2 es en memoria: si reiniciás `AdapterApplication`, tendrás que crear nuevamente los cursos.
+
+## Crear y publicar un curso
+
+El código de curso debe ser único y respetar el formato `ABC-123`. Este ejemplo genera un código de prueba y envía el POST:
+
+```powershell
+$codigo = "TST-{0:D3}" -f (Get-Random -Minimum 100 -Maximum 1000)
+$cuerpoCurso = @{
+    codigo = $codigo
+    titulo = "Curso de prueba manual"
+    cupoMaximo = 10
+    fechaInicio = "2027-05-15"
+    arancel = 150000.00
+} | ConvertTo-Json
+
+$respuestaCurso = Invoke-WebRequest -UseBasicParsing `
+    -Method Post `
+    -Uri "http://localhost:8080/api/cursos" `
+    -ContentType "application/json" `
+    -Body $cuerpoCurso
+
+$respuestaCurso.StatusCode
+$respuestaCurso.Headers["Location"]
+$cursoId = ([uri]$respuestaCurso.Headers["Location"]).Segments[-1].TrimEnd("/")
+$cursoId
+```
+
+Se espera `201` y un encabezado `Location` que termina con el ID del curso. Usá ese ID para publicarlo:
+
+```powershell
+$respuestaPublicacion = Invoke-WebRequest -UseBasicParsing `
+    -Method Put `
+    -Uri "http://localhost:8080/api/cursos/$cursoId/publicar"
+
+$respuestaPublicacion.StatusCode
+```
+
+Se espera `200`. Solo se puede publicar un curso que esté en estado `BORRADOR`; si ya fue publicado, no repitas el PUT.
+
+## Consultar precios USD y EUR
+
+```powershell
+$precioUsd = Invoke-RestMethod "http://localhost:8080/api/cursos/$cursoId/precio?moneda=USD"
+$precioEur = Invoke-RestMethod "http://localhost:8080/api/cursos/$cursoId/precio?moneda=EUR"
+
+$precioUsd
+$precioEur
+```
+
+Con las tasas de demostración actuales (USD→ARS `1000.00`, EUR→ARS `1100.00`) y un arancel de `150000.00`, se esperan `150.00` USD y `136.36` EUR. Son valores simulados, no cotizaciones reales.
+
+## Probar una inscripción
+
+El curso debe estar publicado. El siguiente comando registra una inscripción en USD y espera `201`:
+
+```powershell
+$cuerpoInscripcion = @{
+    estudianteEmail = "estudiante@example.com"
+    estudianteNombre = "Estudiante Ejemplo"
+    monedaPago = "USD"
+} | ConvertTo-Json
+
+$respuestaInscripcion = Invoke-WebRequest -UseBasicParsing `
+    -Method Post `
+    -Uri "http://localhost:8080/api/cursos/$cursoId/inscripciones/divisa" `
+    -ContentType "application/json" `
+    -Body $cuerpoInscripcion
+
+$respuestaInscripcion.StatusCode
+```
+
+El endpoint actualmente devuelve `201` sin cuerpo ni encabezado `Location`, por lo que no entrega el ID de la inscripción. Para probar manualmente `POST /api/inscripciones/{id}/pago-divisa` hace falta obtener un ID por otro medio; conviene agregar `Location` a la respuesta de inscripción como una mejora posterior.
